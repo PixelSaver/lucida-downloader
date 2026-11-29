@@ -168,43 +168,48 @@ impl AlbumInfo {
                 mut album,
                 release_date,
                 producers,
-            } => Ok(Self {
-                title: album
+            } => {
+                let artist_name = album
                     .as_ref()
-                    .map_or_else(|| title.clone(), |album| album.title.clone()),
-                release_year: Some(
-                    album
+                    .and_then(|album| album.artists.first())
+                    .or_else(|| artists.first())
+                    .map(|artist| artist.name.clone())
+                    .unwrap_or_else(|| "Unknown".into());
+                Ok(Self {
+                    title: album
                         .as_ref()
-                        .map_or_else(|| release_date.unwrap(), |album| album.release_date)
-                        .year()
-                        .try_into()
-                        .unwrap(),
-                ),
-                cover_artwork_url: album
-                    .as_mut()
-                    .map_or_else(
-                        || cover_artwork.unwrap().pop(),
-                        |album| album.cover_artwork.pop(),
-                    )
-                    .unwrap()
-                    .url,
-                artist_name: album
-                    .as_mut()
-                    .map_or_else(|| artists[0].clone(), |album| album.artists.swap_remove(0))
-                    .name,
-                tracks: vec![(
-                    None,
-                    Track {
-                        title,
-                        url,
-                        artists,
-                        producers,
-                        csrf: token,
-                        csrf_fallback: None,
-                    },
-                )],
-                track_count: album.and_then(|album| album.track_count).unwrap_or(1),
-            }),
+                        .map_or_else(|| title.clone(), |album| album.title.clone()),
+                    release_year: Some(
+                        album
+                            .as_ref()
+                            .map_or_else(|| release_date.unwrap(), |album| album.release_date)
+                            .year()
+                            .try_into()
+                            .unwrap(),
+                    ),
+                    cover_artwork_url: album
+                        .as_mut()
+                        .map_or_else(
+                            || cover_artwork.unwrap().pop(),
+                            |album| album.cover_artwork.pop(),
+                        )
+                        .unwrap()
+                        .url,
+                    artist_name,
+                    tracks: vec![(
+                        None,
+                        Track {
+                            title,
+                            url,
+                            artists,
+                            producers,
+                            csrf: token,
+                            csrf_fallback: None,
+                        },
+                    )],
+                    track_count: album.and_then(|album| album.track_count).unwrap_or(1),
+                })
+            }
             Info::Artist { name } => Err(ResolveAlbumError::ArtistUrl { name }),
         }
     }
@@ -247,7 +252,7 @@ pub enum Info {
         cover_artwork: Option<Vec<CoverArtwork>>,
         artists: Vec<Artist>,
         album: Option<Album>,
-        #[serde(with = "time::serde::rfc3339::option")]
+        #[serde(default, with = "time::serde::rfc3339::option")]
         release_date: Option<OffsetDateTime>,
         producers: Option<Vec<String>>,
     },

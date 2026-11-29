@@ -179,14 +179,22 @@ async fn resolve_album(
         }
     };
 
-    Some(
-        json5::from_str(text_utils::parse_enclosed_value(
-            ",{\"type\":\"data\",\"data\":",
-            ",\"uses\":{\"url\":1}}];\n",
-            &html,
-        ))
-        .unwrap(),
-    )
+    
+    let data = text_utils::parse_enclosed_value(
+        ",{\"type\":\"data\",\"data\":",
+        ",\"uses\":{\"url\":1}}];\n",
+        &html,
+    );
+    
+    match json5::from_str(data) {
+        Ok(data) => Some(data),
+        Err(err) => {
+            tracing::error!("failed to parse album response: {err}");
+            tracing::error!("response data: {data}");
+            None
+        }
+    }
+
 }
 
 #[expect(
